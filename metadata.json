@@ -1,0 +1,6 @@
+{
+  "name": "DarcyFlow — Pipe Hydraulics & Compressible Flow Simulator",
+  "description": "Interactive engineering simulator for Darcy-Weisbach incompressible liquid and isothermal/Fanno adiabatic compressible gas pipe flow with fittings and elevation profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
