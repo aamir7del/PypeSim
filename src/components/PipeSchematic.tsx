@@ -210,19 +210,20 @@ export const PipeSchematic: React.FC<PipeSchematicProps> = ({
     const r = stateRef.current.result;
     if (!canvas || !r) return;
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(320, rect.width);
-    const h = 288;
+    const w = Math.max(240, rect.width);
+    const isNarrow = w < 440;
+    const h = isNarrow ? 236 : 288;
     const dpr = window.devicePixelRatio || 1;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
     }
 
-    const padL = 68;
-    const padR = 68;
-    const padT = 48;
-    const padB = 52;
-    const drawW = w - padL - padR;
+    const padL = isNarrow ? 42 : 68;
+    const padR = isNarrow ? 42 : 68;
+    const padT = isNarrow ? 44 : 48;
+    const padB = isNarrow ? 44 : 52;
+    const drawW = Math.max(60, w - padL - padR);
     const drawH = h - padT - padB;
 
     let minZ = 0;
@@ -254,7 +255,9 @@ export const PipeSchematic: React.FC<PipeSchematicProps> = ({
       }
     });
 
-    const pipeRad = Math.max(14, Math.min(23, 10 + r.D * 80));
+    const pipeRad = isNarrow
+      ? Math.max(11, Math.min(18, 9 + r.D * 60))
+      : Math.max(14, Math.min(23, 10 + r.D * 80));
     const fittingAnchors: FittingAnchor[] = [];
     r.segData.forEach((s, idx) => {
       const a = nodes[idx];
@@ -283,7 +286,16 @@ export const PipeSchematic: React.FC<PipeSchematicProps> = ({
   useEffect(() => {
     const onResize = () => computeLayout();
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    const canvas = canvasRef.current;
+    let observer: ResizeObserver | null = null;
+    if (canvas && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => computeLayout());
+      observer.observe(canvas);
+    }
+    return () => {
+      window.removeEventListener('resize', onResize);
+      observer?.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -481,16 +493,20 @@ export const PipeSchematic: React.FC<PipeSchematicProps> = ({
           ctx.save();
           const n0 = nodes[0];
           const nEnd = nodes[nodes.length - 1];
+          const isNarrow = L.w < 440;
+          const calloutPad = isNarrow ? 34 : 48;
+          const pFont = isNarrow ? '700 10px "IBM Plex Mono", monospace' : '700 11px "IBM Plex Mono", monospace';
+          const vFont = isNarrow ? '600 9.5px "IBM Plex Mono", monospace' : '600 10.5px "IBM Plex Mono", monospace';
 
-          ctx.font = '700 11px "IBM Plex Mono", monospace';
+          ctx.font = pFont;
           ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
           ctx.textAlign = 'left';
-          ctx.fillText(`P₁: ${fmtP(r.P1, u)} ${pUnit(u)}`, Math.max(8, n0.sx - 48), n0.sy - pipeRad - 19);
-          ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+          ctx.fillText(`P₁: ${fmtP(r.P1, u)} ${pUnit(u)}`, Math.max(8, n0.sx - calloutPad), n0.sy - pipeRad - 18);
+          ctx.font = vFont;
           ctx.fillStyle = isDark ? '#38bdf8' : '#0369a1';
           ctx.fillText(
             `v₁: ${velToDisplay(r.v1, u).toFixed(2)} ${velUnit(u)}`,
-            Math.max(8, n0.sx - 48),
+            Math.max(8, n0.sx - calloutPad),
             n0.sy - pipeRad - 6
           );
 
@@ -498,27 +514,27 @@ export const PipeSchematic: React.FC<PipeSchematicProps> = ({
           ctx.fillStyle = r.choked
             ? isDark ? '#f87171' : '#dc2626'
             : isDark ? '#f1f5f9' : '#0f172a';
-          ctx.font = '700 11px "IBM Plex Mono", monospace';
+          ctx.font = pFont;
           ctx.fillText(
             `P₂: ${fmtP(r.P2, u)} ${pUnit(u)}`,
-            Math.min(L.w - 8, nEnd.sx + 48),
-            nEnd.sy - pipeRad - 19
+            Math.min(L.w - 8, nEnd.sx + calloutPad),
+            nEnd.sy - pipeRad - 18
           );
-          ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+          ctx.font = vFont;
           ctx.fillStyle = isDark ? '#2dd4bf' : '#0d9488';
           ctx.fillText(
             `v₂: ${velToDisplay(r.v2, u).toFixed(2)} ${velUnit(u)}`,
-            Math.min(L.w - 8, nEnd.sx + 48),
+            Math.min(L.w - 8, nEnd.sx + calloutPad),
             nEnd.sy - pipeRad - 6
           );
 
           if (Math.abs(r.totalDz) > 0.01) {
             ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-            ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+            ctx.font = vFont;
             ctx.textAlign = 'right';
             ctx.fillText(
               `Δz = ${r.totalDz >= 0 ? '+' : ''}${mToLen(r.totalDz, u).toFixed(2)} ${lenUnit(u)}`,
-              Math.min(L.w - 8, nEnd.sx + 48),
+              Math.min(L.w - 8, nEnd.sx + calloutPad),
               n0.sy + 15
             );
           }
@@ -535,19 +551,29 @@ export const PipeSchematic: React.FC<PipeSchematicProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const updatePointerProbe = (clientX: number) => {
     const L = layoutRef.current;
     const canvas = canvasRef.current;
     if (!L || !canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
+    const mx = clientX - rect.left;
     const sNorm = Math.max(0, Math.min(1, (mx - L.padL) / Math.max(1, L.w - L.padL - L.padR)));
     const pt = sampleProfileAtX(result, sNorm * result.totalPipeLen);
     if (!pt) return;
     setHoverInfo({
-      left: Math.min(rect.width - 180, Math.max(10, mx + 12)),
+      left: Math.max(8, Math.min(rect.width - 176, mx + 12)),
       point: pt,
     });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    updatePointerProbe(e.clientX);
+  };
+
+  const handleTouch = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length > 0) {
+      updatePointerProbe(e.touches[0].clientX);
+    }
   };
 
   return (
@@ -556,7 +582,7 @@ export const PipeSchematic: React.FC<PipeSchematicProps> = ({
         <span className="text-[12.5px] font-semibold text-slate-900 dark:text-slate-100">
           1. Live Pipe Schematic &amp; Elevation Profile
         </span>
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-1 rounded-sm bg-sky-600 dark:bg-sky-400" />
             High P
@@ -575,12 +601,15 @@ export const PipeSchematic: React.FC<PipeSchematicProps> = ({
           </span>
         </div>
       </div>
-      <div className="relative w-full bg-white dark:bg-slate-900">
+      <div className="relative w-full bg-white dark:bg-slate-900 overflow-hidden">
         <canvas
           ref={canvasRef}
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHoverInfo(null)}
-          className="block w-full h-[288px] cursor-crosshair"
+          onTouchStart={handleTouch}
+          onTouchMove={handleTouch}
+          onTouchEnd={() => setHoverInfo(null)}
+          className="block w-full h-[236px] sm:h-[288px] cursor-crosshair"
         />
         {hoverInfo && (
           <div

@@ -22,9 +22,9 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('pypesim-theme');
-          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var isDark = saved ? saved === 'dark' : prefersDark;
+          var pref = localStorage.getItem('pypesim-theme-pref') || 'auto';
+          var hour = new Date().getHours();
+          var isDark = pref === 'dark' || (pref === 'auto' && (hour >= 19 || hour < 6));
           if (isDark) {
             document.documentElement.classList.add('dark');
             var meta = document.querySelector('meta[name="theme-color"]');

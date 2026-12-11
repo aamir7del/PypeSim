@@ -90,14 +90,14 @@ export const MoodyDiagram: React.FC<MoodyDiagramProps> = ({ result: r, theme }) 
   const ox = sx(r.Re);
   const oy = sy(r.f);
 
-  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+  const updateProbe = (clientX: number, clientY: number) => {
     const svg = svgRef.current;
     if (!svg) return;
     const rect = svg.getBoundingClientRect();
-    const scaleX = W / rect.width;
-    const scaleY = H / rect.height;
-    const mx = (e.clientX - rect.left) * scaleX;
-    const my = (e.clientY - rect.top) * scaleY;
+    const scaleX = W / Math.max(1, rect.width);
+    const scaleY = H / Math.max(1, rect.height);
+    const mx = (clientX - rect.left) * scaleX;
+    const my = (clientY - rect.top) * scaleY;
     if (mx < mL || mx > W - mR || my < mT || my > mT + pH) {
       setProbe(null);
       return;
@@ -105,20 +105,28 @@ export const MoodyDiagram: React.FC<MoodyDiagramProps> = ({ result: r, theme }) 
     const logRe = logReMin + ((mx - mL) / pW) * (logReMax - logReMin);
     const logF = logFMin + (1 - (my - mT) / pH) * (logFMax - logFMin);
     setProbe({
-      left: Math.min(rect.width - 140, Math.max(10, e.clientX - rect.left + 12)),
-      top: Math.max(10, e.clientY - rect.top - 10),
+      left: Math.max(8, Math.min(rect.width - 144, clientX - rect.left + 12)),
+      top: Math.max(8, clientY - rect.top - 10),
       re: Math.pow(10, logRe),
       f: Math.pow(10, logF),
     });
   };
 
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    updateProbe(e.clientX, e.clientY);
+  };
+
+  const handleTouch = (e: React.TouchEvent<SVGSVGElement>) => {
+    if (e.touches.length > 0) updateProbe(e.touches[0].clientX, e.touches[0].clientY);
+  };
+
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden transition-colors">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden transition-colors min-w-0">
       <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[12.5px] font-semibold text-slate-900 dark:text-slate-100">
           3. Interactive Moody Diagram
         </span>
-        <div className="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-red-600 dark:bg-red-400" />
             Operating Point
@@ -130,13 +138,16 @@ export const MoodyDiagram: React.FC<MoodyDiagramProps> = ({ result: r, theme }) 
         </div>
       </div>
 
-      <div className="relative w-full p-2.5">
+      <div className="relative w-full p-2 sm:p-2.5 overflow-hidden">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full h-auto overflow-visible cursor-crosshair"
+          className="block w-full h-auto overflow-hidden cursor-crosshair"
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setProbe(null)}
+          onTouchStart={handleTouch}
+          onTouchMove={handleTouch}
+          onTouchEnd={() => setProbe(null)}
         >
           {/* Transitional shaded band */}
           <rect

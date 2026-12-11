@@ -70,29 +70,37 @@ export const ProfileChart: React.FC<ProfileChartProps> = ({ result: r, units, th
       ? prof.map((pt) => `${sx(pt.x).toFixed(1)},${syMa(pt.ma).toFixed(1)}`)
       : [];
 
-  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+  const updateProbe = (clientX: number) => {
     const svg = svgRef.current;
     if (!svg) return;
     const rect = svg.getBoundingClientRect();
-    const scaleX = W / rect.width;
-    const mx = (e.clientX - rect.left) * scaleX;
+    const scaleX = W / Math.max(1, rect.width);
+    const mx = (clientX - rect.left) * scaleX;
     const frac = Math.max(0, Math.min(1, (mx - mL) / pW));
     const pt = sampleProfileAtX(r, frac * r.totalPipeLen);
     if (!pt) return;
     setHover({
       cx: mL + frac * pW,
-      tipLeft: Math.min(rect.width - 175, Math.max(12, e.clientX - rect.left + 12)),
+      tipLeft: Math.max(8, Math.min(rect.width - 172, clientX - rect.left + 12)),
       point: pt,
     });
   };
 
+  const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    updateProbe(e.clientX);
+  };
+
+  const handleTouch = (e: React.TouchEvent<SVGSVGElement>) => {
+    if (e.touches.length > 0) updateProbe(e.touches[0].clientX);
+  };
+
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden transition-colors">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden transition-colors min-w-0">
       <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[12.5px] font-semibold text-slate-900 dark:text-slate-100">
           2. Axial Pressure, Velocity &amp; Mach Profile
         </span>
-        <div className="flex items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-0.5 bg-sky-600 dark:bg-sky-400" />
             P(x)
@@ -110,13 +118,16 @@ export const ProfileChart: React.FC<ProfileChartProps> = ({ result: r, units, th
         </div>
       </div>
 
-      <div className="relative w-full p-2.5">
+      <div className="relative w-full p-2 sm:p-2.5 overflow-hidden">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="block w-full h-auto overflow-visible cursor-crosshair"
+          className="block w-full h-auto overflow-hidden cursor-crosshair"
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setHover(null)}
+          onTouchStart={handleTouch}
+          onTouchMove={handleTouch}
+          onTouchEnd={() => setHover(null)}
         >
           {/* Horizontal grid & Y ticks */}
           {[0, 1, 2, 3, 4, 5].map((i) => {

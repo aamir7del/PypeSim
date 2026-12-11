@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Moon, Pause, Percent, Play, RotateCcw, Sun } from 'lucide-react';
+import { BookOpen, Clock, Moon, Pause, Percent, Play, RotateCcw, Sun } from 'lucide-react';
 import { ControlSidebar } from './components/ControlSidebar';
 import { KpiStrip } from './components/KpiStrip';
 import { LearningTutor } from './components/LearningTutor';
@@ -8,6 +8,7 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButto
 import { PipeSchematic } from './components/PipeSchematic';
 import { ProfileChart } from './components/ProfileChart';
 import { ReportExportMenu } from './components/ReportExportMenu';
+import { SplashScreen } from './components/SplashScreen';
 import { FLOW_UNITS, GAS_PRESETS, LIQUID_PRESETS } from './data/presets';
 import { solveSimulation } from './engine/solver';
 import { fmtNum, fmtP, lenUnit, mToLen, pUnit } from './engine/units';
@@ -18,6 +19,7 @@ import {
   SolverMode,
   SolverResult,
   ThemeMode,
+  ThemePreference,
   TutorPayload,
   UnitSystem,
 } from './types/fluid';
@@ -62,21 +64,20 @@ const INITIAL_STATE: SimulationState = {
   nextFitId: 4,
 };
 
-function getInitialTheme(): ThemeMode {
+function resolveTimeOfDayTheme(now = new Date()): ThemeMode {
+  const hour = now.getHours();
+  // Daytime: 06:00–18:59 -> light, Nighttime: 19:00–05:59 -> dark
+  return hour >= 19 || hour < 6 ? 'dark' : 'light';
+}
+
+function getInitialThemePreference(): ThemePreference {
   try {
-    const saved = localStorage.getItem('pypesim-theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    ) {
-      return 'dark';
-    }
+    const saved = localStorage.getItem('pypesim-theme-pref');
+    if (saved === 'auto' || saved === 'light' || saved === 'dark') return saved;
   } catch {
     // Ignore storage access errors
   }
-  return 'light';
+  return 'auto';
 }
 
 function getInitialShowFitContribution(): boolean {
@@ -92,7 +93,9 @@ function getInitialShowFitContribution(): boolean {
 
 export default function App() {
   const [simState, setSimState] = useState<SimulationState>(INITIAL_STATE);
-  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [themePref, setThemePref] = useState<ThemePreference>(getInitialThemePreference);
+  const [timeTheme, setTimeTheme] = useState<ThemeMode>(() => resolveTimeOfDayTheme());
+  const theme: ThemeMode = themePref === 'auto' ? timeTheme : themePref;
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [animSpeed, setAnimSpeed] = useState<number>(1.0);
   const [resetToken, setResetToken] = useState<number>(0);
@@ -103,6 +106,7 @@ export default function App() {
   const initialResult = useMemo(() => solveSimulation(INITIAL_STATE), []);
   const [result, setResult] = useState<SolverResult>(initialResult);
   const [tutorPayload, setTutorPayload] = useState<TutorPayload | null>(null);
+  const [solverReady, setSolverReady] = useState<boolean>(false);
   const reqSeqRef = useRef<number>(0);
 
   useEffect(() => {
@@ -113,10 +117,25 @@ export default function App() {
     }
   }, [showFitContribution]);
 
+  // Keep time-of-day theme synced while app stays open or tab regains focus
+  useEffect(() => {
+    const syncTimeTheme = () => setTimeTheme(resolveTimeOfDayTheme());
+    syncTimeTheme();
+    const interval = window.setInterval(syncTimeTheme, 30_000);
+    window.addEventListener('focus', syncTimeTheme);
+    document.addEventListener('visibilitychange', syncTimeTheme);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', syncTimeTheme);
+      document.removeEventListener('visibilitychange', syncTimeTheme);
+    };
+  }, []);
+
   useEffect(() => {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
     try {
+      localStorage.setItem('pypesim-theme-pref', themePref);
       localStorage.setItem('pypesim-theme', theme);
     } catch {
       // Ignore storage write errors
@@ -125,7 +144,7 @@ export default function App() {
     if (themeMeta) {
       themeMeta.setAttribute('content', isDark ? '#0f172a' : '#ffffff');
     }
-  }, [theme]);
+  }, [theme, themePref]);
 
   useEffect(() => {
     const seq = ++reqSeqRef.current;
@@ -145,12 +164,14 @@ export default function App() {
         if (seq !== reqSeqRef.current) return;
         if (data.result) setResult(data.result);
         if (data.tutor) setTutorPayload(data.tutor);
+        setSolverReady(true);
       })
       .catch((err) => {
         if (err && err.name === 'AbortError') return;
         if (seq !== reqSeqRef.current) return;
         // Offline / fallback mode
         setResult(solveSimulation(simState));
+        setSolverReady(true);
       });
 
     return () => controller.abort();
@@ -309,14 +330,25 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
+      <SplashScreen ready={solverReady} theme={theme} />
       {/* Top Bar (Strict 3-Zone Contract: Brand — Scenario Links — Primary Sim Controls) */}
-      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-5 py-3 flex items-center justify-between gap-8 transition-colors">
+      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 sm:gap-6 transition-colors">
         <a
           href="#top"
           onClick={(e) => e.preventDefault()}
-          className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0"
+          aria-label="PypeSim"
+          title="PypeSim — Pipe Hydraulics & Compressible Flow Simulator"
+          className="relative w-[76px] sm:w-[92px] h-[44px] sm:h-[52px] overflow-hidden flex items-center justify-center shrink-0 transition-opacity hover:opacity-90"
         >
-          PypeSim
+          <img
+            src={
+              theme === 'dark'
+                ? '/assets/aistudio/pypesim_logo_dark.png'
+                : '/assets/aistudio/Gemini_Generated_Image_0d8ffbbe.png'
+            }
+            alt="PypeSim"
+            className="w-[78px] sm:w-[94px] h-[78px] sm:h-[94px] max-w-none object-contain select-none pointer-events-none translate-y-[1px]"
+          />
         </a>
 
         <nav className="hidden lg:flex items-center gap-6 text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -350,59 +382,133 @@ export default function App() {
           </button>
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            aria-pressed={theme === 'dark'}
-            className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div
+            role="group"
+            aria-label="Theme mode"
+            className="inline-flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5 shrink-0"
           >
-            {theme === 'dark' ? (
-              <>
-                <Sun className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden sm:inline">Light Mode</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-3.5 h-3.5 text-slate-600" />
-                <span className="hidden sm:inline">Dark Mode</span>
-              </>
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={() => setThemePref('auto')}
+              aria-pressed={themePref === 'auto'}
+              title={`Auto theme by time of day (Day 06:00–19:00 · Night 19:00–06:00). Active: ${
+                timeTheme === 'dark' ? 'Night' : 'Day'
+              }`}
+              className={`px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                themePref === 'auto'
+                  ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>Auto</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setThemePref('light')}
+              aria-label="Light Mode"
+              aria-pressed={themePref === 'light'}
+              title="Always Light Mode"
+              className={`px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                themePref === 'light'
+                  ? 'bg-white dark:bg-slate-950 text-amber-600 dark:text-amber-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Light</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setThemePref('dark')}
+              aria-label="Dark Mode"
+              aria-pressed={themePref === 'dark'}
+              title="Always Dark Mode"
+              className={`px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                themePref === 'dark'
+                  ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Dark</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setResetToken((t) => t + 1)}
-            className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Reset simulation animation"
+            className="px-2 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Reset
+            <span className="hidden min-[420px]:inline">Reset</span>
           </button>
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
-            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 dark:bg-sky-600 dark:hover:bg-sky-500 rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 dark:bg-sky-600 dark:hover:bg-sky-500 rounded-md transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isPlaying ? (
               <>
                 <Pause className="w-3.5 h-3.5" />
-                Pause Flow
+                <span className="sm:hidden">Pause</span>
+                <span className="hidden sm:inline">Pause Flow</span>
               </>
             ) : (
               <>
                 <Play className="w-3.5 h-3.5" />
-                Play Flow
+                <span className="sm:hidden">Play</span>
+                <span className="hidden sm:inline">Play Flow</span>
               </>
             )}
           </button>
         </div>
       </header>
 
+      {/* Mobile / Tablet Quick Scenarios Strip */}
+      <nav
+        aria-label="Preset scenarios"
+        className="lg:hidden bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 px-3 py-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300"
+      >
+        <span className="text-[10px] uppercase tracking-wide font-semibold text-slate-400 dark:text-slate-500 mr-0.5">
+          Presets:
+        </span>
+        <button
+          type="button"
+          onClick={() => loadScenario('water')}
+          className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 cursor-pointer"
+        >
+          Water
+        </button>
+        <button
+          type="button"
+          onClick={() => loadScenario('fanno')}
+          className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 cursor-pointer"
+        >
+          Fanno Air
+        </button>
+        <button
+          type="button"
+          onClick={() => loadScenario('laminar')}
+          className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 cursor-pointer"
+        >
+          Laminar
+        </button>
+        <button
+          type="button"
+          onClick={() => loadScenario('downhill')}
+          className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 cursor-pointer"
+        >
+          Inverse Gravity
+        </button>
+      </nav>
+
       {/* Workspace Calibration Bar */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-5 py-2 flex flex-wrap items-center justify-between gap-3 transition-colors">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2.5 transition-colors">
+        <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
           {/* Fluid Phase */}
-          <div className="inline-flex bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
             {(['liquid', 'gas'] as FluidPhase[]).map((phase) => (
               <button
                 key={phase}
@@ -449,26 +555,29 @@ export default function App() {
                     }
                   });
                 }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer text-center ${
                   simState.phase === phase
                     ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
-                {phase === 'liquid' ? 'Liquid (Incompressible)' : 'Gas (Compressible)'}
+                <span className="sm:hidden">{phase === 'liquid' ? 'Liquid' : 'Gas (Comp.)'}</span>
+                <span className="hidden sm:inline">
+                  {phase === 'liquid' ? 'Liquid (Incompressible)' : 'Gas (Compressible)'}
+                </span>
               </button>
             ))}
           </div>
 
           {/* Gas Thermodynamic Model */}
           {simState.phase === 'gas' && (
-            <div className="inline-flex bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
+            <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
               {(['isothermal', 'fanno'] as GasModel[]).map((model) => (
                 <button
                   key={model}
                   type="button"
                   onClick={() => setSimState((prev) => ({ ...prev, gasModel: model }))}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer text-center ${
                     simState.gasModel === model
                       ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -481,7 +590,7 @@ export default function App() {
           )}
 
           {/* Solver Direction */}
-          <div className="inline-flex bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
             {(['forward', 'inverse'] as SolverMode[]).map((mode) => (
               <button
                 key={mode}
@@ -496,21 +605,26 @@ export default function App() {
                         : prev.p2Target,
                   }));
                 }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer text-center ${
                   simState.solverMode === mode
                     ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
-                {mode === 'forward' ? 'Forward (Q, P₁ → P₂)' : 'Inverse (P₁, P₂ → Q)'}
+                <span className="sm:hidden">
+                  {mode === 'forward' ? 'Forward (Q→P₂)' : 'Inverse (P₂→Q)'}
+                </span>
+                <span className="hidden sm:inline">
+                  {mode === 'forward' ? 'Forward (Q, P₁ → P₂)' : 'Inverse (P₁, P₂ → Q)'}
+                </span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
           {/* Animation Speed */}
-          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+          <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-600 dark:text-slate-300">
             <span>Speed</span>
             <input
               type="range"
@@ -525,19 +639,24 @@ export default function App() {
           </div>
 
           {/* Unit System Toggle */}
-          <div className="inline-flex bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
             {(['SI', 'IMP'] as UnitSystem[]).map((unitSys) => (
               <button
                 key={unitSys}
                 type="button"
                 onClick={() => setSimState((prev) => ({ ...prev, units: unitSys }))}
-                className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer text-center ${
                   simState.units === unitSys
                     ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
-                {unitSys === 'SI' ? 'SI (bar, m, °C)' : 'Imperial (psi, ft, °F)'}
+                <span className="sm:hidden">
+                  {unitSys === 'SI' ? 'SI (bar, m, °C)' : 'Imperial (psi, ft)'}
+                </span>
+                <span className="hidden sm:inline">
+                  {unitSys === 'SI' ? 'SI (bar, m, °C)' : 'Imperial (psi, ft, °F)'}
+                </span>
               </button>
             ))}
           </div>
@@ -569,7 +688,7 @@ export default function App() {
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            {showTutor ? 'Learning Tutor: On' : 'Learning Tutor: Off'}
+            {showTutor ? 'Tutor: On' : 'Tutor: Off'}
           </button>
 
           <ReportExportMenu simState={simState} />
@@ -577,15 +696,43 @@ export default function App() {
         </div>
       </div>
 
+      {/* Mobile Sticky Section Jump Strip */}
+      <div className="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800 px-3 py-1.5 grid grid-cols-4 gap-1.5 text-[11px] font-semibold">
+        <a
+          href="#section-controls"
+          className="text-center py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-400"
+        >
+          Controls
+        </a>
+        <a
+          href="#section-schematic"
+          className="text-center py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-400"
+        >
+          Schematic
+        </a>
+        <a
+          href="#section-charts"
+          className="text-center py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-400"
+        >
+          Charts
+        </a>
+        <a
+          href="#section-tutor"
+          className="text-center py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-400"
+        >
+          Tutor
+        </a>
+      </div>
+
       {/* Main Content */}
-      <div className="flex-1 px-4 sm:px-5 py-3.5 space-y-3 max-w-[1680px] w-full mx-auto">
+      <div className="flex-1 px-3 sm:px-5 py-3 sm:py-3.5 space-y-3 max-w-[1680px] w-full mx-auto">
         {/* Alerts Banner */}
         {alerts.length > 0 && (
           <div className="space-y-2">
             {alerts.map((a, idx) => (
               <div
                 key={idx}
-                className={`px-3.5 py-2 rounded-lg border text-xs font-medium ${
+                className={`px-3.5 py-2 rounded-lg border text-xs font-medium break-words ${
                   a.tone === 'danger'
                     ? 'bg-red-50 dark:bg-red-950/60 border-red-300 dark:border-red-800/80 text-red-900 dark:text-red-200'
                     : 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-800/80 text-amber-900 dark:text-amber-200'
@@ -602,36 +749,42 @@ export default function App() {
 
         {/* Two-Column Engineering Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-3.5 items-start">
-          <ControlSidebar
-            state={simState}
-            result={result}
-            showFitContribution={showFitContribution}
-            onToggleFitContribution={() => setShowFitContribution((s) => !s)}
-            onChange={(updater) => setSimState(updater)}
-          />
+          <div id="section-controls" className="scroll-mt-12 min-w-0">
+            <ControlSidebar
+              state={simState}
+              result={result}
+              showFitContribution={showFitContribution}
+              onToggleFitContribution={() => setShowFitContribution((s) => !s)}
+              onChange={(updater) => setSimState(updater)}
+            />
+          </div>
 
           <div className="flex flex-col gap-3.5 min-w-0">
-            <PipeSchematic
-              result={result}
-              units={u}
-              theme={theme}
-              isPlaying={isPlaying}
-              animSpeed={animSpeed}
-              resetToken={resetToken}
-            />
+            <div id="section-schematic" className="scroll-mt-12 min-w-0">
+              <PipeSchematic
+                result={result}
+                units={u}
+                theme={theme}
+                isPlaying={isPlaying}
+                animSpeed={animSpeed}
+                resetToken={resetToken}
+              />
+            </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-[1.15fr_0.85fr] gap-3.5">
+            <div id="section-charts" className="scroll-mt-12 grid grid-cols-1 xl:grid-cols-[1.15fr_0.85fr] gap-3.5 min-w-0">
               <ProfileChart result={result} units={u} theme={theme} />
               <MoodyDiagram result={result} theme={theme} />
             </div>
 
             {showTutor && (
-              <LearningTutor
-                state={simState}
-                result={result}
-                tutorPayload={tutorPayload}
-                onApplyPreset={(updater) => setSimState(updater)}
-              />
+              <div id="section-tutor" className="scroll-mt-12 min-w-0">
+                <LearningTutor
+                  state={simState}
+                  result={result}
+                  tutorPayload={tutorPayload}
+                  onApplyPreset={(updater) => setSimState(updater)}
+                />
+              </div>
             )}
           </div>
         </div>

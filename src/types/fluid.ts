@@ -3,6 +3,7 @@ export type GasModel = 'isothermal' | 'fanno';
 export type SolverMode = 'forward' | 'inverse';
 export type UnitSystem = 'SI' | 'IMP';
 export type ThemeMode = 'light' | 'dark';
+export type ThemePreference = 'auto' | ThemeMode;
 export type PipeStandard = 'sch40' | 'sch80' | 'bpe' | 'custom';
 export type FlowRateUnit =
   | 'kgs'

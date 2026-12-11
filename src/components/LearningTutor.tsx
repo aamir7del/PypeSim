@@ -443,42 +443,42 @@ export const LearningTutor: React.FC<LearningTutorProps> = ({
           </span>
         </div>
 
-        <div className="inline-flex bg-slate-200/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
+        <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto bg-slate-200/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-0.5 gap-0.5">
           <button
             type="button"
             onClick={() => setActiveTab('derivation')}
-            className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'derivation'
                 ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            <Calculator className="w-3.5 h-3.5" />
-            Step-by-Step Math
+            <Calculator className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Step Math</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('lessons')}
-            className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'lessons'
                 ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            <Compass className="w-3.5 h-3.5" />
-            Guided Lessons
+            <Compass className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Lessons</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('practice')}
-            className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+            className={`px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold rounded transition-colors inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'practice'
                 ? 'bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            <HelpCircle className="w-3.5 h-3.5" />
-            Predict &amp; Check
+            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Quiz</span>
           </button>
         </div>
       </div>
@@ -804,7 +804,7 @@ export const LearningTutor: React.FC<LearningTutorProps> = ({
                     setUserAnswer(e.target.value);
                     setCheckedState('idle');
                   }}
-                  className="w-56 px-2.5 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono tabular-nums text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400"
+                  className="w-full sm:w-56 px-2.5 py-1.5 border border-slate-300 dark:border-slate-700 rounded bg-white dark:bg-slate-950 font-mono tabular-nums text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400"
                 />
                 <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                   {currentQ.unitLabel}

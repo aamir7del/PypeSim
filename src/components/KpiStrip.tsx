@@ -72,10 +72,10 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   const regimeGlyph = r.regime.key === 'transitional' ? '▲' : '●';
 
   return (
-    <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
+    <section className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
       {/* 1. Total Pressure Drop */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
-        <div className="text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 sm:px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
+        <div className="text-[10.5px] sm:text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1">
           <span>Total ΔP</span>
           {showFitContribution ? (
             <span
@@ -90,11 +90,11 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
             </span>
           )}
         </div>
-        <div className="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 truncate">
+        <div className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 leading-tight break-words">
           {fmtP(r.dpTotal, units)}{' '}
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{dpUnit(units)}</span>
         </div>
-        <div className="font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-1.5">
+        <div className="font-mono tabular-nums text-[10.5px] sm:text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-1.5">
           <span>Pipe {fmtP(r.dpPipe, units)}</span>
           <span className="text-slate-300 dark:text-slate-600">·</span>
           <span className={showFitContribution ? 'text-amber-700 dark:text-amber-400 font-semibold' : ''}>
@@ -119,15 +119,15 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       </div>
 
       {/* 2. Inlet -> Outlet Pressure */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
-        <div className="text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 sm:px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
+        <div className="text-[10.5px] sm:text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400">
           Inlet → Outlet P
         </div>
-        <div className="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 truncate">
+        <div className="font-mono tabular-nums text-[15px] sm:text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 leading-tight">
           {fmtP(r.P1, units)} → {fmtP(r.P2, units)}{' '}
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{pUnit(units)}</span>
         </div>
-        <div className="font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-2">
+        <div className="font-mono tabular-nums text-[10.5px] sm:text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-2">
           <span>ΔP/P₁: {dpPct.toFixed(1)}%</span>
           <span className="text-slate-300 dark:text-slate-600">·</span>
           <span>
@@ -139,14 +139,14 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       </div>
 
       {/* 3. Flow Rate & Velocity */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
-        <div className="text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 sm:px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
+        <div className="text-[10.5px] sm:text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400">
           Flow &amp; Velocity
         </div>
-        <div className="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 truncate">
+        <div className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 leading-tight truncate">
           {primaryFlowText}
         </div>
-        <div className="font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-2">
+        <div className="font-mono tabular-nums text-[10.5px] sm:text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-1.5">
           <span>v₁: {velToDisplay(r.v1, units).toFixed(2)}</span>
           <span>→</span>
           <span>
@@ -156,19 +156,19 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       </div>
 
       {/* 4. Reynolds & Friction */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
-        <div className="text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1">
-          <span>Re &amp; Friction (f)</span>
-          <span className={`text-[10.5px] font-semibold normal-case ${regimeColor}`}>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 sm:px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
+        <div className="text-[10.5px] sm:text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1">
+          <span>Re &amp; f</span>
+          <span className={`text-[10px] sm:text-[10.5px] font-semibold normal-case truncate ${regimeColor}`}>
             {regimeGlyph} {r.regime.label}
           </span>
         </div>
-        <div className="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 truncate">
+        <div className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 leading-tight truncate">
           {r.Re >= 10000 ? r.Re.toExponential(2) : Math.round(r.Re)}{' '}
           <span className="text-slate-300 dark:text-slate-600 font-normal">|</span>{' '}
           <span className="text-sky-700 dark:text-sky-400">{r.f.toFixed(4)}</span>
         </div>
-        <div className="font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-2">
+        <div className="font-mono tabular-nums text-[10.5px] sm:text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-1.5">
           <span>ε/D: {r.relRough.toExponential(2)}</span>
           <span className="text-slate-300 dark:text-slate-600">·</span>
           <span>
@@ -178,23 +178,23 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       </div>
 
       {/* 5. Equivalent Length */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
-        <div className="text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1">
-          <span>Equivalent Length</span>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 sm:px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
+        <div className="text-[10.5px] sm:text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1">
+          <span className="truncate">Equiv. Length</span>
           {showFitContribution && (
             <span
               title="Fitting equivalent length share of total hydraulic length"
-              className="font-mono text-[10px] font-semibold normal-case text-amber-700 dark:text-amber-400 truncate"
+              className="font-mono text-[10px] font-semibold normal-case text-amber-700 dark:text-amber-400 shrink-0"
             >
               {fitShare.fitPctOfLength.toFixed(1)}% L_tot
             </span>
           )}
         </div>
-        <div className="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 truncate">
+        <div className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50 mt-1 leading-tight truncate">
           {mToLen(r.totalLeq, units).toFixed(2)}{' '}
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{lenUnit(units)}</span>
         </div>
-        <div className="font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-1.5">
+        <div className="font-mono tabular-nums text-[10.5px] sm:text-[11px] text-slate-600 dark:text-slate-300 mt-1 flex flex-wrap gap-x-1.5">
           <span>Pipe {mToLen(r.totalPipeLen, units).toFixed(1)}</span>
           <span className="text-slate-300 dark:text-slate-600">·</span>
           <span className={showFitContribution ? 'text-amber-700 dark:text-amber-400 font-semibold' : ''}>
@@ -207,7 +207,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       </div>
 
       {/* 6. Mach / Sonic or Static Head Status */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 sm:px-3.5 py-2.5 flex flex-col justify-between min-w-0 transition-colors">
         <div className="text-[11px] font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400 flex items-center justify-between gap-1">
           <span>{r.phase === 'gas' ? 'Mach & Sonic' : 'Head & Margin'}</span>
           {r.phase === 'gas' ? (

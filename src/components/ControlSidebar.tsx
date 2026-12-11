@@ -179,7 +179,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
   const elevBarPct = (Math.abs(result.dpElev) / absSum) * 100;
 
   return (
-    <aside className="flex flex-col gap-3">
+    <aside className="flex flex-col gap-3 min-w-0">
       {/* 1. Boundary Conditions & Flow */}
       <AccordionPanel
         title="1. Boundary Conditions & Flow"
@@ -347,7 +347,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
             <span>{fmtNum(qAct1_gpm, 2)} GPM</span>
           </div>
           {state.phase === 'gas' && (
-            <div className="flex justify-between gap-2 text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-700 pt-0.5 mt-0.5">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-700 pt-0.5 mt-0.5">
               <span>{fmtNum(qSm3h, 1)} Sm³/h</span>
               <span>{fmtNum(qNm3h, 1)} Nm³/h</span>
               <span>{fmtNum(qScfm, 1)} SCFM</span>
@@ -498,7 +498,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 min-[380px]:grid-cols-3 gap-2">
             <div className="space-y-1">
               <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-200">
                 MW (g/mol)
@@ -585,8 +585,8 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
         title="3. Pipe Standard & Roughness"
         tag={`ID ${mToSmall(geo.id, u).toFixed(2)} ${smallUnit(u)}`}
       >
-        <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
+          <div className="space-y-1 min-w-0">
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
               Pipe Standard
             </label>
@@ -1068,7 +1068,7 @@ export const ControlSidebar: React.FC<ControlSidebarProps> = ({
               return (
                 <div
                   key={ft.id}
-                  className="grid grid-cols-[1fr_52px_80px_26px] gap-1.5 px-2.5 py-1.5 border-b last:border-b-0 border-slate-200 dark:border-slate-800 items-center"
+                  className="grid grid-cols-[1fr_44px_72px_24px] sm:grid-cols-[1fr_52px_80px_26px] gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 border-b last:border-b-0 border-slate-200 dark:border-slate-800 items-center"
                 >
                   <div className="min-w-0">
                     <div

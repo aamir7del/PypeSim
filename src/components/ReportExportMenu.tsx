@@ -156,7 +156,7 @@ export const ReportExportMenu: React.FC<ReportExportMenuProps> = ({ simState }) 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-1.5 w-76 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-40 p-3 space-y-2.5"
+          className="fixed inset-x-3 top-28 sm:top-auto sm:inset-x-auto sm:absolute sm:right-0 sm:mt-1.5 sm:w-76 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-40 p-3 space-y-2.5"
         >
           <div className="space-y-1">
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
